@@ -50,14 +50,6 @@
           Settings
         </el-button>
         
-        <el-checkbox 
-          v-model="downloadAsZipMode" 
-          style="margin-left: 20px;"
-          :disabled="isDownloading || isZipping || isDownloadingAllDirectly"
-        >
-          Download as ZIP by default
-        </el-checkbox>
-        
         <el-alert
           v-if="showDirectDownloadWarning"
           title="Important: Enable bulk download permissions in your browser settings for better experience"
@@ -184,6 +176,13 @@
           Download original image (?name=orig):
           <el-switch v-model="downloaderSettingsStore.focus_download_orig_img" />
         </div>
+        <div>
+          Download as ZIP by default:
+          <el-switch
+            v-model="downloaderSettingsStore.download_as_zip_by_default"
+            :disabled="isDownloading || isZipping || isDownloadingAllDirectly"
+          />
+        </div>
       </el-drawer>
     </div>
 </template>
@@ -207,7 +206,6 @@ const isDownloading = ref(false)
 const isRetrying = ref(false)
 const isZipping = ref(false)
 const isDownloadingAllDirectly = ref(false)
-const downloadAsZipMode = ref(true)
 const lastZipProgress = ref(0) // Track last logged progress
 const showDirectDownloadWarning = ref(false)
 const settingsDrawerFlag = ref(false)
@@ -330,7 +328,7 @@ const downloadSingleFile = (item) => {
 
 // Main download logic
 const startDownloads = async () => {
-  if (downloadAsZipMode.value) {
+  if (downloaderSettingsStore.download_as_zip_by_default) {
     await downloadAllAsZip()
   } else {
     await startMultipleDownloads()
