@@ -43,6 +43,12 @@
         >
           Clear All
         </el-button>
+
+        <el-button 
+          @click="settingsDrawerFlag = true"
+        >
+          Settings
+        </el-button>
         
         <el-checkbox 
           v-model="downloadAsZipMode" 
@@ -167,17 +173,32 @@
           </div>
         </div>
       </div>
+
+      <!-- Settings drawer -->
+      <el-drawer
+        v-model="settingsDrawerFlag"
+        title="Settings"
+        direction="rtl"
+      >
+        <div>
+          Download original image (?name=orig):
+          <el-switch v-model="downloaderSettingsStore.focus_download_orig_img" />
+        </div>
+      </el-drawer>
     </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useSharedataDownloaderStore } from '@/store/sharedata-downloader'
+import { useDownloaderSettingsStore } from '@/store/downloader-settings'
+import { getOriginImageUrl } from '@/utils/url-processing'
 import JSZip from 'jszip'
 import axios from 'axios'
 
 // Store reference
 const store = useSharedataDownloaderStore()
+const downloaderSettingsStore = useDownloaderSettingsStore()
 
 // Reactive state variables
 const downloads = ref([])
@@ -189,6 +210,7 @@ const isDownloadingAllDirectly = ref(false)
 const downloadAsZipMode = ref(true)
 const lastZipProgress = ref(0) // Track last logged progress
 const showDirectDownloadWarning = ref(false)
+const settingsDrawerFlag = ref(false)
 
 // Computed properties
 const hasDownloadableItems = computed(() => downloads.value.some(item => 
@@ -387,8 +409,9 @@ const downloadItem = async (item) => {
   item.progress = 0
 
   try {
-    // For video, directly use the URL provided in the main object
-    let downloadUrl = item.original.url
+    // Resolve the download URL with the Downloader page's original-image setting.
+    // Non-photo media and invalid URLs keep using the original address.
+    const downloadUrl = getOriginImageUrl(item.original, downloaderSettingsStore.focus_download_orig_img) || item.original.url
 
     // Create axios request with progress tracking
     const response = await axios.get(downloadUrl, {
